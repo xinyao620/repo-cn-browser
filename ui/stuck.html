@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>加载失败</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    background: #0d1117; color: #c9d1d9;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    max-width: 580px; width: 100%; text-align: center;
+    background: #161b22; border: 1px solid #30363d; border-radius: 14px;
+    padding: 40px 34px 30px; box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  }
+  .icon { font-size: 44px; line-height: 1; margin-bottom: 16px; }
+  h1 { font-size: 21px; margin: 0 0 14px; font-weight: 600; }
+  p { margin: 0 0 8px; color: #8b949e; font-size: 14px; line-height: 1.85; }
+  .url {
+    margin: 22px 0 24px; padding: 9px 12px; border-radius: 8px;
+    background: #0d1117; border: 1px solid #21262d;
+    color: #6e7681; font-size: 12px; word-break: break-all; text-align: left;
+  }
+  .btn {
+    display: inline-block; padding: 11px 34px; border-radius: 8px;
+    background: #238636; color: #fff; text-decoration: none;
+    font-size: 15px; font-weight: 600; border: 1px solid #2ea043;
+    transition: background .15s;
+  }
+  .btn:hover { background: #2ea043; }
+  .link { color: #58a6ff; font-size: 13px; text-decoration: none; }
+  .link:hover { text-decoration: underline; }
+  .row { margin-top: 20px; }
+  .tip { margin-top: 18px; color: #484f58; font-size: 12px; line-height: 1.7; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">🛰️</div>
+    <h1 id="title">页面没加载出来</h1>
+    <p id="msg">多半是网络到 GitHub 的线路不稳定（国内访问 GitHub 经常这样）。</p>
+    <p id="hint">点下面的按钮重试一次，通常多试一两次就能打开。</p>
+    <div class="url" id="u">https://github.com/</div>
+    <a class="btn" id="retry" href="https://github.com/">重新加载</a>
+    <div class="row" style="margin-top:14px">
+      <a class="btn" id="api" href="ghcn://api" style="background:#1f6feb;border-color:#388bfd;display:none">打开免墙浏览（推荐）</a>
+    </div>
+    <div class="row" id="apihint" style="display:none;color:#8b949e;font-size:12.5px;line-height:1.8;margin-top:10px">
+      网页版打不开时用这个：不用连 github.com，也能搜项目、看中文说明、下安装包。
+    </div>
+    <div class="row">
+      <a class="link" id="switch" href="ghcn://switch">换一条线路再试</a>
+      <span style="color:#30363d;margin:0 10px">|</span>
+      <a class="link" id="home" href="https://github.com/">返回 GitHub 首页</a>
+    </div>
+    <div class="tip">反复打不开时，点「换一条线路」，程序会自动切换到另一个服务器地址并重启。</div>
+  </div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const u = q.get('url') || 'https://github.com/'
+  const msg = q.get('msg')
+  const reason = q.get('reason')
+  document.getElementById('retry').href = u
+  document.getElementById('u').textContent = u
+  if (msg) document.getElementById('msg').textContent = msg
+  // 启动探测发现整条线路都不通：直接把免墙入口亮出来
+  const blocked = reason === 'blocked'
+  if (blocked) {
+    document.getElementById('title').textContent = '当前网络连不上 GitHub 网页'
+    document.getElementById('msg').textContent = '刚试了三条线路都连不上 github.com —— 这是网络层面的阻断，不是软件坏了。'
+    document.getElementById('hint').textContent = '下面这个「免墙浏览」窗口不走网页，直接问 GitHub 的接口要数据，现在就能用。'
+    document.getElementById('apihint').style.display = 'block'
+    document.getElementById('api').style.display = 'inline-block'
+  } else {
+    // 普通加载失败时也给个入口，但放在次要位置
+    document.getElementById('api').style.display = 'inline-block'
+    document.getElementById('apihint').style.display = 'block'
+  }
+</script>
+</body>
+</html>

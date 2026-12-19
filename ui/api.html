@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>仓库浏览（免墙模式）</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #0d1117; color: #c9d1d9;
+    font: 14px/1.6 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 18px; background: #161b22; border-bottom: 1px solid #21262d;
+  }
+  header .logo { width: 26px; height: 26px; border-radius: 6px; background: #21262d; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  header .logo img { width: 26px; height: 26px; }
+  header h1 { font-size: 14px; margin: 0; font-weight: 600; color: #e6edf3; white-space: nowrap; }
+  header .sub { font-size: 12px; color: #768390; white-space: nowrap; }
+  .searchbox { flex: 1; display: flex; gap: 8px; }
+  input[type=text] {
+    flex: 1; background: #0d1117; border: 1px solid #30363d; color: #c9d1d9;
+    border-radius: 7px; padding: 8px 12px; font-size: 13px; outline: none;
+  }
+  input[type=text]:focus { border-color: #388bfd; }
+  button {
+    background: #238636; color: #fff; border: 1px solid #2ea043; border-radius: 7px;
+    padding: 8px 14px; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { background: #2ea043; }
+  button.ghost { background: #21262d; border-color: #30363d; color: #c9d1d9; }
+  button.ghost:hover { background: #30363d; }
+  button:disabled { opacity: .5; cursor: default; }
+  main { flex: 1; overflow: auto; padding: 18px 22px 40px; }
+  .hint { color: #768390; font-size: 13px; line-height: 1.9; }
+  .hint b { color: #c9d1d9; }
+  .card {
+    border: 1px solid #21262d; border-radius: 9px; padding: 13px 15px; margin-bottom: 10px;
+    background: #0f141b; cursor: pointer; transition: .12s;
+  }
+  .card:hover { border-color: #388bfd; background: #111721; }
+  .name { color: #58a6ff; font-size: 14px; font-weight: 600; word-break: break-all; }
+  .desc { color: #adbac7; font-size: 13px; margin-top: 4px; }
+  .desc.en { color: #768390; font-size: 12px; }
+  .meta { color: #768390; font-size: 12px; margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .detail-title { font-size: 20px; color: #e6edf3; font-weight: 700; word-break: break-all; margin: 0 0 6px; }
+  .row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .tag { background: #21262d; color: #adbac7; border-radius: 20px; padding: 2px 10px; font-size: 12px; }
+  .sec-title { font-size: 13px; color: #768390; margin: 22px 0 10px; text-transform: none; letter-spacing: .3px; }
+  .readme {
+    border: 1px solid #21262d; border-radius: 9px; padding: 6px 20px 18px; background: #0f141b;
+    font-size: 13.5px; line-height: 1.85; color: #c9d1d9; word-wrap: break-word;
+  }
+  .readme h3 { color: #e6edf3; font-size: 15px; margin: 18px 0 8px; }
+  .readme p { margin: 9px 0; }
+  .readme ul { margin: 8px 0 8px 20px; padding: 0; }
+  .readme pre {
+    background: #161b22; border: 1px solid #21262d; border-radius: 7px;
+    padding: 11px 13px; overflow: auto; font-size: 12px; color: #adbac7;
+  }
+  .readme img { max-width: 100%; }
+  .readme a { color: #58a6ff; text-decoration: none; }
+  .asset {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    border: 1px solid #21262d; border-radius: 8px; padding: 10px 13px; margin-bottom: 8px; background: #0f141b;
+  }
+  .asset .fname { font-size: 13px; color: #c9d1d9; word-break: break-all; }
+  .asset .fsize { font-size: 12px; color: #768390; white-space: nowrap; }
+  .status { color: #768390; font-size: 12px; min-height: 18px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
+    background: #1f6feb; color: #fff; padding: 9px 18px; border-radius: 8px; font-size: 13px;
+    opacity: 0; transition: .25s; pointer-events: none; z-index: 99;
+  }
+  .toast.show { opacity: 1; }
+  .err { color: #f85149; font-size: 13px; }
+  .back { margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="../assets/icon256.png" alt=""></div>
+  <div>
+    <h1>仓库浏览 · 免墙模式</h1>
+    <div class="sub">走 GitHub 官方接口，网页被卡住时也能用</div>
+  </div>
+  <div class="searchbox">
+    <input id="q" type="text" placeholder="搜索项目，例如：视频下载、截图、翻译">
+    <button id="btnSearch">搜索</button>
+    <button id="btnWeb" class="ghost">回到网页版</button>
+  </div>
+</header>
+<main id="main">
+  <div class="hint">
+    这个窗口不打开 github.com 网页，而是直接问 GitHub 的接口要数据，所以即使网页打不开也能用。<br>
+    · 上面输入中文或英文关键词，回车搜索项目<br>
+    · 点开项目可以看中文介绍、说明文档，直接下载安装包（自动走加速 + Motrix）<br>
+    · <b>注意</b>：这里不能登录账号，也不能提交代码、点星，只用来查看和下载。
+  </div>
+  <div id="hot" class="sec-title" style="display:none">热门项目</div>
+  <div id="list"></div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id)
+let toastTimer = null
+function toast(msg) {
+  const t = $('toast')
+  t.textContent = msg
+  t.classList.add('show')
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600)
+}
+function esc(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+function fmtSize(n) {
+  if (!n && n !== 0) return ''
+  if (n < 1024) return n + ' B'
+  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + ' KB'
+  return (n / 1024 / 1024).toFixed(1) + ' MB'
+}
+async function api(path) {
+  const r = await window.ghcn.api(path)
+  if (!r) throw new Error('没有响应')
+  if (r.status === 403) throw new Error('接口访问太频繁，等一分钟再试')
+  if (r.status === 404) throw new Error('没有找到这个内容')
+  if (r.status >= 400) throw new Error('接口返回 ' + r.status)
+  return JSON.parse(r.body)
+}
+async function zh(texts) {
+  if (!texts.length) return []
+  try {
+    const r = await window.ghcn.zh(texts)
+    return Array.isArray(r) ? r : []
+  } catch (e) { return [] }
+}
+
+/* ---------- 列表 ---------- */
+let lastQuery = ''
+async function doSearch(kw) {
+  const q = (kw || '').trim()
+  if (!q) return
+  lastQuery = q
+  $('main').innerHTML = '<div class="status">正在搜索「' + esc(q) + '」…</div>'
+  try {
+    const d = await api('/search/repositories?q=' + encodeURIComponent(q) + '&sort=stars&order=desc&per_page=20')
+    renderList(d.items || [], '搜索到 ' + (d.total_count || 0).toLocaleString() + ' 个项目，按星数排序')
+  } catch (e) {
+    $('main').innerHTML = '<div class="err">搜索失败：' + esc(e.message) + '</div>'
+  }
+}
+
+function renderList(items, title) {
+  if (!items.length) {
+    $('main').innerHTML = '<div class="hint">没找到项目，换个关键词试试（英文关键词通常更准）。</div>'
+    return
+  }
+  $('main').innerHTML = '<div class="sec-title">' + esc(title) + '</div><div id="list"></div>'
+  const box = $('list')
+  items.forEach((it, i) => {
+    const card = document.createElement('div')
+    card.className = 'card'
+    card.innerHTML =
+      '<div class="name">' + esc(it.full_name) + '</div>' +
+      '<div class="desc" data-i="' + i + '">' + esc(it.description || '（没有简介）') + '</div>' +
+      '<div class="meta"><span>★ ' + (it.stargazers_count || 0).toLocaleString() + '</span>' +
+      (it.language ? '<span>' + esc(it.language) + '</span>' : '') +
+      (it.pushed_at ? '<span>更新于 ' + it.pushed_at.slice(0, 10) + '</span>' : '') +
+      '</div>'
+    card.onclick = () => openRepo(it.full_name)
+    box.appendChild(card)
+  })
+  // 简介翻译
+  const texts = items.map(it => it.description || '').filter(Boolean)
+  zh(texts).then(res => {
+    if (!res.length) return
+    let k = 0
+    box.querySelectorAll('.desc').forEach(el => {
+      const i = Number(el.dataset.i)
+      const orig = items[i].description || ''
+      if (!orig) return
+      const idx = texts.indexOf(orig)
+      const tr = idx >= 0 ? res[idx] : null
+      if (tr && tr.trim() && tr.trim() !== orig.trim()) {
+        el.textContent = tr
+        const en = document.createElement('div')
+        en.className = 'desc en'
+        en.textContent = orig
+        el.after(en)
+      }
+    })
+  })
+}
+
+/* ---------- 详情 ---------- */
+const repoCache = new Map()
+async function openRepo(full) {
+  $('main').innerHTML = '<div class="status">正在打开 ' + esc(full) + ' …</div>'
+  try {
+    const repo = await api('/repos/' + full)
+    repoCache.set(full, repo)
+    renderRepo(repo)
+    loadReadme(full)
+    loadReleases(full)
+  } catch (e) {
+    $('main').innerHTML = '<div class="err">打开失败：' + esc(e.message) + '</div>'
+  }
+}
+
+function renderRepo(r) {
+  $('main').innerHTML =
+    '<div class="back"><button class="ghost" id="btnBack">← 返回列表</button></div>' +
+    '<h2 class="detail-title">' + esc(r.full_name) + '</h2>' +
+    '<div class="desc" id="repoDesc">' + esc(r.description || '（作者没写简介）') + '</div>' +
+    '<div class="row" style="margin-top:10px">' +
+      '<span class="tag">★ ' + (r.stargazers_count || 0).toLocaleString() + ' 星</span>' +
+      '<span class="tag">⑂ ' + (r.forks_count || 0).toLocaleString() + ' 分叉</span>' +
+      (r.language ? '<span class="tag">' + esc(r.language) + '</span>' : '') +
+      (r.license && r.license.name ? '<span class="tag">' + esc(r.license.name) + '</span>' : '') +
+      '<span class="tag">默认分支 ' + esc(r.default_branch) + '</span>' +
+    '</div>' +
+    '<div class="sec-title">下载（Release 安装包）</div>' +
+    '<div id="rel"><div class="status">正在读取…</div></div>' +
+    '<div class="sec-title">项目说明（README）</div>' +
+    '<div class="readme" id="readme"><div class="status">正在读取…</div></div>'
+  $('btnBack').onclick = () => { if (lastQuery) doSearch(lastQuery); else showHint() }
+  const descEl = $('repoDesc')
+  const orig = r.description || ''
+  if (orig) {
+    zh([orig]).then(res => {
+      const tr = res[0]
+      if (tr && tr.trim() && tr.trim() !== orig.trim()) {
+        descEl.textContent = tr
+        const en = document.createElement('div')
+        en.className = 'desc en'
+        en.textContent = orig
+        descEl.after(en)
+      }
+    })
+  }
+}
+
+function showHint() {
+  location.reload()
+}
+
+async function loadReleases(full) {
+  const box = $('rel')
+  try {
+    const list = await api('/repos/' + full + '/releases?per_page=3')
+    if (!Array.isArray(list) || !list.length) {
+      box.innerHTML = '<div class="status">这个项目没有发布安装包，只有源码（可以在网页版里看源码）。</div>'
+      return
+    }
+    box.innerHTML = ''
+    list.forEach(rel => {
+      const head = document.createElement('div')
+      head.className = 'sec-title'
+      head.style.margin = '10px 0 8px'
+      head.textContent = rel.name || rel.tag_name
+      box.appendChild(head)
+      const assets = rel.assets || []
+      if (!assets.length) {
+        const d = document.createElement('div')
+        d.className = 'status'
+        d.textContent = '这一版没有附件，点下面的源码包可以从加速节点下载。'
+        box.appendChild(d)
+      }
+      assets.forEach(a => {
+        const row = document.createElement('div')
+        row.className = 'asset'
+        row.innerHTML = '<div class="fname">' + esc(a.name) + '</div>' +
+          '<div style="display:flex;align-items:center;gap:12px">' +
+          '<span class="fsize">' + fmtSize(a.size) + ' · 下载 ' + (a.download_count || 0) + ' 次</span>' +
+          '<button data-url="' + esc(a.browser_download_url) + '">下载</button></div>'
+        row.querySelector('button').onclick = async ev => {
+          const btn = ev.target
+          btn.disabled = true
+          btn.textContent = '已提交'
+          try {
+            await window.ghcn.download(a.browser_download_url)
+            toast('已交给 Motrix 下载（走加速）：' + a.name)
+          } catch (e) {
+            toast('提交失败，请确认 Motrix 已打开')
+          }
+          setTimeout(() => { btn.disabled = false; btn.textContent = '下载' }, 3000)
+        }
+        box.appendChild(row)
+      })
+      // 源码包
+      const zip = document.createElement('div')
+      zip.className = 'asset'
+      zip.innerHTML = '<div class="fname">源码包 ' + esc(rel.tag_name) + '.zip</div>' +
+        '<div><button class="ghost" id="zipbtn">下载源码</button></div>'
+      zip.querySelector('button').onclick = async () => {
+        const url = 'https://github.com/' + full + '/archive/refs/tags/' + rel.tag_name + '.zip'
+        await window.ghcn.download(url)
+        toast('已交给 Motrix 下载源码包（走加速）')
+      }
+      box.appendChild(zip)
+    })
+  } catch (e) {
+    box.innerHTML = '<div class="status">读取 Release 失败：' + esc(e.message) + '</div>'
+  }
+}
+
+/* ---------- README ---------- */
+let readmeToken = 0
+async function loadReadme(full) {
+  const my = ++readmeToken
+  const box = $('readme')
+  try {
+    const d = await api('/repos/' + full + '/readme')
+    if (my !== readmeToken) return
+    let md = ''
+    if (d.content) {
+      const bin = atob(String(d.content).replace(/\n/g, ''))
+      try {
+        md = decodeURIComponent(escape(bin))
+      } catch (e) {
+        md = bin
+      }
+    } else if (d.download_url) {
+      md = ''
+    }
+    if (!md.trim()) {
+      box.innerHTML = '<div class="status">这个项目没有 README 文档。</div>'
+      return
+    }
+    // 有些 README 把多个标题挤在同一行，先拆开，否则整段会变成一大坨原文
+    let inCode = false
+    md = md.split('\n').map(l => {
+      if (/^\s*(```|~~~)/.test(l)) { inCode = !inCode; return l }
+      if (inCode) return l
+      return l.replace(/([^\s#])\s+(?=#{2,6}\s)/g, '$1\n')
+    }).join('\n')
+    renderMarkdown(box, md)
+    splitLongParagraphs(box)
+    translateBlocks(box, my)
+  } catch (e) {
+    if (my === readmeToken) box.innerHTML = '<div class="status">没有找到说明文档。</div>'
+  }
+}
+
+function renderMarkdown(box, md) {
+  const lines = md.replace(/\r/g, '').split('\n')
+  let html = ''
+  let inCode = false
+  let inList = false
+  let buf = []
+  const flushP = () => {
+    const t = buf.join(' ').trim()
+    buf = []
+    if (t) html += '<p>' + inline(t) + '</p>'
+  }
+  const closeList = () => { if (inList) { html += '</ul>'; inList = false } }
+  for (const raw of lines) {
+    const line = raw
+    if (/^\s*(```|~~~)/.test(line)) {
+      if (inCode) { html += '</pre>'; inCode = false }
+      else { flushP(); closeList(); html += '<pre>'; inCode = true }
+      continue
+    }
+    if (inCode) { html += esc(line) + '\n'; continue }
+    if (/^\s*$/.test(line)) { flushP(); closeList(); continue }
+    const h = line.match(/^(#{1,6})\s+(.*)$/)
+    if (h) {
+      flushP(); closeList()
+      html += '<h3>' + inline(h[2]) + '</h3>'
+      continue
+    }
+    const li = line.match(/^\s*[-*+]\s+(.*)$/)
+    if (li) {
+      flushP()
+      if (!inList) { html += '<ul>'; inList = true }
+      html += '<li>' + inline(li[1]) + '</li>'
+      continue
+    }
+    if (/^\s*([-*_])\1{2,}\s*$/.test(line)) { flushP(); closeList(); html += '<hr>'; continue }
+    if (/^\s*\[!\[.*$/.test(line) || /^\s*<p align/.test(line)) { continue }
+    buf.push(line.replace(/^\s*>\s?/, ''))
+  }
+  flushP(); closeList()
+  if (inCode) html += '</pre>'
+  box.innerHTML = html || '<div class="status">文档是空的。</div>'
+}
+
+// 有些 README 是一行塞了几千字（标题、列表全挤在一起），拆成小段才看得下去
+function splitLongParagraphs(box) {
+  Array.from(box.querySelectorAll('p')).forEach(p => {
+    const t = p.textContent
+    if (t.length < 700 && t.indexOf('##') < 0) return
+    const parts = t.split(/\s(?=#{1,6}\s)/).filter(s => s.trim())
+    if (parts.length < 2) return
+    const frag = document.createDocumentFragment()
+    parts.forEach(s => {
+      const el = document.createElement('p')
+      el.textContent = s.replace(/^#{1,6}\s+/, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').trim()
+      frag.appendChild(el)
+    })
+    p.replaceWith(frag)
+  })
+}
+
+function inline(s) {
+  let t = esc(s)
+  t = t.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, text, url) => {
+    return '<a href="' + url + '" title="' + url + '">' + text + '</a>'
+  })
+  t = t.replace(/<[^>]+>/g, '')
+  t = t.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+  t = t.replace(/`([^`]+)`/g, '<code>$1</code>')
+  t = t.replace(/\s*<!--.*?-->/g, '')
+  return t
+}
+
+async function translateBlocks(box, my) {
+  const nodes = Array.from(box.querySelectorAll('p, li, h3')).filter(n => {
+    const t = n.textContent.trim()
+    return t.length > 1 && /[A-Za-z]/.test(t) && t.length < 1600
+  }).slice(0, 90)
+  if (!nodes.length) return
+  const texts = nodes.map(n => n.textContent.trim())
+  // 分三批，边翻边显示
+  const CH = 6
+  for (let i = 0; i < nodes.length; i += CH) {
+    if (my !== readmeToken) return
+    const part = texts.slice(i, i + CH)
+    const res = await zh(part)
+    if (my !== readmeToken) return
+    res.forEach((tr, j) => {
+      const n = nodes[i + j]
+      if (!n || !tr || !tr.trim() || tr.trim() === part[j]) return
+      n.dataset.en = part[j]
+      n.textContent = tr
+      n.title = part[j]
+    })
+  }
+}
+
+/* ---------- 事件 ---------- */
+$('btnSearch').onclick = () => doSearch($('q').value)
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch($('q').value) })
+$('btnWeb').onclick = () => window.ghcn.openWeb()
+
+// 打开时先给一批热门项目，避免空白
+;(async function boot() {
+  try {
+    const d = await api('/search/repositories?q=stars:>10000&sort=stars&order=desc&per_page=20')
+    renderList(d.items || [], '热门项目（星数最多的 20 个）')
+  } catch (e) {
+    $('main').innerHTML = '<div class="err">读取热门项目失败：' + esc(e.message) + '</div>'
+  }
+})()
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+# 依赖与构建产物
+node_modules/
+dist/
+
+# 运行时数据
+*.log
+debug.log
+使用说明.txt
+
+# 系统杂物
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 图标中间产物
+assets/icon_new_src.png
+assets/icon_new.ico
+assets/icon256_new.png

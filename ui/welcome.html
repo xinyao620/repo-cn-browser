@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>欢迎使用 仓库中文翻译浏览器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(1200px 600px at 50% -10%, #12233b 0%, #0d1117 45%, #010409 100%);
+    color: #e6edf3; font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  }
+  .card {
+    width: 640px; max-width: 92vw; background: rgba(22,27,34,.86);
+    border: 1px solid #30363d; border-radius: 16px; padding: 38px 40px 32px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55); backdrop-filter: blur(8px);
+  }
+  .logo { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .logo img { width: 54px; height: 54px; border-radius: 12px; }
+  h1 { font-size: 21px; font-weight: 650; letter-spacing: .3px; }
+  .sub { color: #8b949e; font-size: 12.5px; margin-top: 4px; }
+  ul { margin: 6px 0 0 0; padding-left: 0; list-style: none; }
+  li {
+    display: flex; gap: 10px; padding: 9px 0; font-size: 13.5px; line-height: 1.7;
+    color: #adbac7; border-bottom: 1px dashed #21262d;
+  }
+  li:last-child { border-bottom: none; }
+  li b { color: #e6edf3; font-weight: 600; }
+  .k {
+    flex: 0 0 92px; color: #58a6ff; text-align: right; font-size: 12.5px;
+  }
+  code {
+    background: #0d1117; border: 1px solid #30363d; border-radius: 5px;
+    padding: 1px 6px; color: #79c0ff; font-size: 12px; font-family: Consolas, monospace;
+  }
+  .btn {
+    display: block; width: 100%; margin-top: 26px; height: 46px; border: none; border-radius: 10px;
+    background: linear-gradient(180deg, #2ea043, #238636); color: #fff; font-size: 15px;
+    font-weight: 600; cursor: pointer; letter-spacing: .5px; transition: filter .15s, transform .1s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: scale(.99); }
+  .foot { margin-top: 14px; text-align: center; color: #6e7681; font-size: 11.5px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">
+      <img src="../assets/icon256.png" alt="">
+      <div>
+        <h1>仓库中文翻译浏览器</h1>
+        <div class="sub">只看 GitHub，英文自动变中文</div>
+      </div>
+    </div>
+
+    <ul>
+      <li><span class="k">打开仓库</span><span>地址栏输入 <code>用户名/仓库名</code>，例如 <code>torvalds/linux</code>，回车直接进</span></li>
+      <li><span class="k">找项目</span><span>地址栏输入中文或英文关键词（如 <code>爬虫</code>、<code>react admin</code>），回车即在 GitHub 搜索</span></li>
+      <li><span class="k">看原文</span><span>右上角「中文」按钮一点就切回英文，再点回来</span></li>
+      <li><span class="k">不受干扰</span><span>只开 GitHub，点到站外链接会自动用系统浏览器打开</span></li>
+      <li><span class="k">代码不翻</span><span>代码、文件名、仓库名保持原样，只翻说明和界面</span></li>
+    </ul>
+
+    <button class="btn" id="go">进入 GitHub</button>
+    <div class="foot">快捷键：Ctrl+L 地址栏 · F5 刷新 · Alt+← 后退 · Ctrl+= 放大</div>
+  </div>
+<script>
+  document.getElementById('go').onclick = function () {
+    location.href = 'https://github.com/'
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') location.href = 'https://github.com/'
+  })
+</script>
+</body>
+</html>
+

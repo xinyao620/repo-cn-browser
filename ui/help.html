@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>使用说明</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    background: #0d1117; color: #adbac7; font-size: 13px; line-height: 1.85;
+    display: flex; flex-direction: column;
+  }
+  .head {
+    height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 8px 0 18px; border-bottom: 1px solid #21262d; background: #161b22;
+    -webkit-app-region: drag;
+  }
+  .head h3 { margin: 0; font-size: 14px; color: #e6edf3; font-weight: 600; }
+  .x {
+    -webkit-app-region: no-drag; width: 32px; height: 32px; border: 0; border-radius: 6px;
+    background: transparent; color: #8b949e; font-size: 18px; cursor: pointer; line-height: 1;
+  }
+  .x:hover { background: #da3633; color: #fff; }
+  .body { flex: 1; overflow: auto; padding: 18px 22px 22px; }
+  .body::-webkit-scrollbar { width: 10px; }
+  .body::-webkit-scrollbar-thumb { background: #30363d; border-radius: 5px; }
+  b { color: #e6edf3; }
+  code { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 1px 5px; color: #79c0ff; font-size: 12px; }
+  .row { display: flex; gap: 8px; margin-top: 6px; }
+  .k { color: #79c0ff; min-width: 96px; text-align: right; flex: none; }
+  .muted { color: #768390; }
+
+  .netsec { margin-top: 18px; padding-top: 14px; border-top: 1px solid #21262d; }
+  .nettitle { font-size: 13px; color: #e6edf3; font-weight: 600; }
+  .netbadge { margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: rgba(31,111,235,.14); border: 1px solid rgba(31,111,235,.4); color: #79c0ff; font-size: 11px; font-weight: 400; }
+  .netdesc { color: #768390; font-size: 12px; margin: 6px 0 10px; line-height: 1.7; }
+  .netrow { display: flex; align-items: center; gap: 10px; }
+  .netstatus { color: #768390; font-size: 12px; }
+  .netlist { margin-top: 10px; }
+  .netline { display: flex; align-items: center; justify-content: space-between; padding: 8px 11px; border-radius: 7px; border: 1px solid #21262d; margin-top: 6px; font-size: 12px; cursor: pointer; transition: .12s; }
+  .netline:hover { border-color: #1f6feb; background: rgba(31,111,235,.07); }
+  .netline.cur { border-color: #238636; background: rgba(35,134,54,.1); }
+  .netline .ip { color: #484f58; font-size: 11px; margin-left: 7px; }
+  .ms { font-variant-numeric: tabular-nums; }
+  .ms.good { color: #3fb950; }
+  .ms.slow { color: #d29922; }
+  .ms.bad { color: #f85149; }
+
+  .btn {
+    display: inline-block; padding: 7px 18px; border-radius: 7px; border: 1px solid #2ea043;
+    background: #238636; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover { background: #2ea043; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.ghost { background: transparent; border-color: #30363d; color: #adbac7; font-weight: 400; }
+  .btn.ghost:hover { border-color: #8b949e; }
+  .foot { margin-top: 20px; display: flex; align-items: center; justify-content: space-between; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h3>仓库中文翻译浏览器 · 使用说明</h3>
+    <button class="x" id="cls" title="关闭（Esc）">✕</button>
+  </div>
+
+  <div class="body">
+    <div>这个浏览器<b>只能打开 GitHub</b>，页面上的英文会自动翻译成中文。</div>
+
+    <div style="margin-top:12px"><b>地址栏怎么用：</b></div>
+    <div class="row"><span class="k">打开仓库</span><span>输入 <code>用户名/仓库名</code>，例如 <code>facebook/react</code></span></div>
+    <div class="row"><span class="k">找项目</span><span>输入中文或英文关键词，例如 <code>爬虫</code>，回车即搜索</span></div>
+    <div class="row"><span class="k">打开网址</span><span>直接粘贴 <code>https://github.com/...</code></span></div>
+
+    <div style="margin-top:12px"><b>常用快捷键：</b> Ctrl+L 聚焦地址栏 · F5 刷新 · Alt+← 后退 · Ctrl+= 放大 · Ctrl+- 缩小</div>
+    <div class="muted" style="margin-top:8px">提示：点右上角「中文」按钮可以切回英文原文；代码区域不会被翻译，保持原样。</div>
+
+    <div class="netsec">
+      <div class="nettitle">网络加速<span class="netbadge" id="netline">读取中</span></div>
+      <div class="netdesc">国内访问 GitHub 卡住，多数是 github.com 被解析到了连不通的地址。软件已自动把它指到一条能通的线路；如果还是慢，点下面测速，换一条更快的。</div>
+      <div class="netrow">
+        <button class="btn" id="btnspeed">测速并选最快</button>
+        <span class="netstatus" id="netstatus"></span>
+      </div>
+      <div class="netdesc" style="margin-top:8px">整条网络把 github.com 封住时（换线路也打不开），点工具栏上那个「天线」图标，用<b>免墙浏览</b>：它不打开网页，直接读 GitHub 的接口，照样能搜项目、看中文说明、下安装包。启动时发现完全不通，软件会自动帮你打开它。</div>
+      <div class="netlist" id="netlist"></div>
+    </div>
+
+    <div class="netsec">
+      <div class="nettitle">下载助手（Motrix）<span class="netbadge" id="mtbadge">检测中</span></div>
+      <div class="netdesc">Motrix 是专门的下载工具，下大文件比浏览器快，还支持断点续传。开着它的时候，GitHub 里的软件安装包会自动交给它下载；也可以在任意下载链接上点<b>右键</b>，选「用 Motrix 下载」。</div>
+      <div class="netrow">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:#adbac7">
+          <input type="checkbox" id="mten"> 下载时自动交给 Motrix
+        </label>
+        <button class="btn ghost" id="mttest">测试连接</button>
+        <span class="netstatus" id="mtmsg"></span>
+      </div>
+      <div class="netrow" style="margin-top:10px">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12px;color:#adbac7">
+          <input type="checkbox" id="ghpx"> Release 下载走 gh-proxy 加速
+        </label>
+        <span class="netstatus" id="ghpxmsg">国内直连很慢，走公共代理能快好几倍</span>
+      </div>
+      <div class="netdesc" style="margin:8px 0 0">加速原理：把下载地址拼到 https://gh-proxy.com/ 后面，由中转节点替你取文件，不改动文件本身。只用于公开的安装包，不需要登录、不涉及账号；中转节点由第三方提供，请知悉它能记录你下载了哪个文件。想要最原始的方式，就在链接上右键选「原始地址」。</div>
+    </div>
+
+    <div class="foot">
+      <span class="muted" style="font-size:12px">改线路后程序会自动重启一次</span>
+      <button class="btn ghost" id="ok">知道了</button>
+    </div>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id)
+
+  async function loadNetInfo() {
+    try {
+      const i = await window.tb.netInfo()
+      const l = (i.lines || []).find(x => x.id === i.current)
+      $('netline').textContent = i.accelerate === false ? '已关闭' : (l ? l.name : '自动')
+    } catch (e) { $('netline').textContent = '未知' }
+  }
+
+  const msClass = ms => ms < 0 ? 'bad' : (ms < 200 ? 'good' : (ms < 600 ? 'slow' : 'bad'))
+
+  $('btnspeed').onclick = async () => {
+    const btn = $('btnspeed')
+    btn.disabled = true
+    $('netstatus').textContent = '正在测速，约 3 秒…'
+    try {
+      const r = await window.tb.netTest()
+      $('netstatus').textContent = ''
+      const box = $('netlist')
+      box.innerHTML = ''
+      const lines = (r.lines || []).slice().sort((a, b) => {
+        const av = a.ok ? a.ms : 1e9, bv = b.ok ? b.ms : 1e9
+        return av - bv
+      })
+      for (const l of lines) {
+        const d = document.createElement('div')
+        d.className = 'netline' + (l.id === r.current ? ' cur' : '')
+        d.title = '点击使用这条线路（程序会重启）'
+        d.innerHTML = '<span>' + l.name + '<span class="ip">' + l.ip + '</span></span>' +
+          '<span class="ms ' + msClass(l.ok ? l.ms : -1) + '">' + (l.ok ? l.ms + ' ms' : '不通') + '</span>'
+        d.onclick = () => window.tb.netApply({ line: l.id, accelerate: true })
+        box.appendChild(d)
+      }
+      const off = document.createElement('div')
+      off.className = 'netline'
+      off.title = '用系统默认解析，不加任何干预'
+      off.innerHTML = '<span>不改线路（系统默认）</span><span class="ms bad">—</span>'
+      off.onclick = () => window.tb.netApply({ accelerate: false })
+      box.appendChild(off)
+
+      const best = lines.find(x => x.ok)
+      $('netstatus').textContent = best ? ('推荐：' + best.name + '（' + best.ms + ' ms）') : '所有线路都不通，建议使用加速器'
+    } catch (e) {
+      $('netstatus').textContent = '测速失败'
+    } finally {
+      btn.disabled = false
+    }
+  }
+
+  $('ok').onclick = () => window.close()
+  $('cls').onclick = () => window.close()
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') window.close() })
+
+  /* ---- 下载助手 ---- */
+  function paintMt(r) {
+    const b = $('mtbadge')
+    if (r && r.ok) {
+      b.textContent = '已连接 ' + (r.version || '')
+      b.style.background = 'rgba(35,134,54,.16)'
+      b.style.borderColor = 'rgba(35,134,54,.5)'
+      b.style.color = '#3fb950'
+    } else {
+      b.textContent = '没有连上 Motrix'
+      b.style.background = 'rgba(248,81,73,.14)'
+      b.style.borderColor = 'rgba(248,81,73,.45)'
+      b.style.color = '#f85149'
+    }
+  }
+
+  async function loadMt() {
+    try {
+      const i = await window.tb.mtInfo()
+      $('mten').checked = !!i.enabled
+      $('ghpx').checked = i.ghProxy !== false
+      paintMt(i)
+      if (!i.ok) $('mtmsg').textContent = '打开 Motrix 后点「测试连接」'
+      else if (!i.enabled) $('mtmsg').textContent = '勾选左边即可启用'
+      else $('mtmsg').textContent = ''
+    } catch (e) { $('mtbadge').textContent = '未知' }
+  }
+
+  $('ghpx').onchange = async () => {
+    await window.tb.mtSet({ ghProxy: $('ghpx').checked })
+    $('ghpxmsg').textContent = $('ghpx').checked
+      ? '已开启：安装包会拼 gh-proxy.com 前缀下载'
+      : '已关闭：直接从 GitHub 原始地址下载'
+  }
+
+  $('mten').onchange = async () => {
+    await window.tb.mtSet({ enabled: $('mten').checked })
+    $('mtmsg').textContent = $('mten').checked ? '已开启：下载会自动交给 Motrix' : '已关闭：改回浏览器自己下载'
+    loadMt()
+  }
+
+  $('mttest').onclick = async () => {
+    const btn = $('mttest')
+    btn.disabled = true
+    $('mtmsg').textContent = '正在连接 Motrix…'
+    try {
+      const r = await window.tb.mtTest()
+      paintMt(r)
+      $('mtmsg').textContent = r && r.ok ? '连接正常，可以开始下载' : '连不上，请先打开 Motrix 并保持运行'
+    } catch (e) { $('mtmsg').textContent = '连接失败' } finally { btn.disabled = false }
+  }
+
+  loadMt()
+  loadNetInfo()
+</script>
+</body>
+</html>
+

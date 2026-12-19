@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>工具栏</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 56px; overflow: hidden; background: #161b22; color: #c9d1d9;
+    font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    user-select: none; cursor: default;
+  }
+  .bar {
+    display: flex; align-items: center; gap: 4px; height: 56px; padding: 0 8px 0 10px;
+    -webkit-app-region: drag; border-bottom: 1px solid #21262d;
+  }
+  .grp { display: flex; align-items: center; gap: 2px; -webkit-app-region: no-drag; }
+  .iconbtn {
+    width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+    border: none; border-radius: 6px; background: transparent; color: #8b949e; cursor: pointer;
+    transition: background .12s, color .12s;
+  }
+  .iconbtn:hover { background: #21262d; color: #c9d1d9; }
+  .iconbtn:active { background: #30363d; }
+  .iconbtn:disabled { opacity: .3; cursor: default; background: transparent; }
+  .iconbtn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  .addrwrap { flex: 1; display: flex; align-items: center; margin: 0 8px; position: relative; -webkit-app-region: no-drag; }
+  .lock { position: absolute; left: 10px; width: 13px; height: 13px; stroke: #3fb950; fill: none; stroke-width: 2; opacity: .85; }
+  .addr {
+    width: 100%; height: 34px; border-radius: 8px; border: 1px solid #30363d; background: #0d1117;
+    color: #c9d1d9; padding: 0 12px 0 32px; font-size: 12.5px; outline: none;
+    font-family: "Segoe UI", "Microsoft YaHei", monospace; transition: border-color .15s, box-shadow .15s;
+  }
+  .addr::placeholder { color: #484f58; }
+  .addr:focus { border-color: #1f6feb; box-shadow: 0 0 0 3px rgba(31,111,235,.25); }
+
+  .tbtn {
+    height: 30px; min-width: 46px; padding: 0 10px; border-radius: 15px;
+    border: 1px solid #30363d; background: #21262d; color: #8b949e;
+    font-size: 12px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px;
+    transition: all .15s; -webkit-app-region: no-drag;
+  }
+  .tbtn:hover { border-color: #484f58; color: #c9d1d9; }
+  .tbtn.on { background: rgba(35,134,54,.25); border-color: #238636; color: #3fb950; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #484f58; }
+  .tbtn.on .dot { background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+
+  .zoom { font-size: 11px; color: #6e7681; min-width: 34px; text-align: center; -webkit-app-region: no-drag; }
+
+  .sep { width: 1px; height: 20px; background: #21262d; margin: 0 4px; -webkit-app-region: no-drag; }
+
+  .wbtns { display: flex; align-items: stretch; height: 56px; margin-left: 4px; -webkit-app-region: no-drag; }
+  .wbtn { width: 42px; height: 56px; border: none; background: transparent; color: #8b949e; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .wbtn:hover { background: #21262d; color: #c9d1d9; }
+  .wbtn.close:hover { background: #da3633; color: #fff; }
+  .wbtn svg { width: 10px; height: 10px; stroke: currentColor; stroke-width: 1.2; fill: none; }
+
+  .toast {
+    position: fixed; left: 50%; top: 62px; transform: translateX(-50%) translateY(-8px);
+    background: #1f6feb; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 12.5px;
+    opacity: 0; pointer-events: none; transition: all .22s; white-space: nowrap; z-index: 99;
+    box-shadow: 0 6px 20px rgba(0,0,0,.45);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .progress {
+    position: fixed; left: 0; top: 0; height: 2px; width: 0; background: #58a6ff;
+    box-shadow: 0 0 8px #58a6ff; transition: width .25s ease, opacity .3s; opacity: 0; z-index: 200;
+  }
+  .progress.on { opacity: 1; }
+  .progress.run { animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide {
+    0% { width: 8%; margin-left: 0; }
+    50% { width: 55%; margin-left: 20%; }
+    100% { width: 12%; margin-left: 88%; }
+  }
+
+  .help {
+    position: fixed; inset: 56px 0 0 0; background: rgba(1,4,9,.72); backdrop-filter: blur(3px);
+    display: none; align-items: flex-start; justify-content: center; z-index: 100;
+  }
+  .help.show { display: flex; }
+  .card {
+    margin-top: 28px; width: 560px; background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+    padding: 20px 24px; box-shadow: 0 16px 40px rgba(0,0,0,.6); font-size: 13px; line-height: 1.9; color: #adbac7;
+  }
+  .card h3 { font-size: 15px; color: #e6edf3; margin-bottom: 10px; }
+  .card b { color: #e6edf3; }
+  .card code { background: #0d1117; border: 1px solid #30363d; border-radius: 4px; padding: 1px 5px; color: #79c0ff; font-size: 12px; }
+  .card .row { display: flex; gap: 8px; margin-top: 6px; }
+  .card .k { color: #79c0ff; min-width: 96px; text-align: right; }
+
+  .netsec { margin-top: 14px; padding-top: 12px; border-top: 1px solid #21262d; }
+  .nettitle { font-size: 13px; color: #e6edf3; font-weight: 600; }
+  .netbadge { margin-left: 8px; padding: 1px 8px; border-radius: 10px; background: rgba(31,111,235,.14); border: 1px solid rgba(31,111,235,.4); color: #79c0ff; font-size: 11px; font-weight: 400; }
+  .netdesc { color: #768390; font-size: 12px; margin: 6px 0 10px; line-height: 1.7; }
+  .netrow { display: flex; align-items: center; gap: 10px; }
+  .netstatus { color: #768390; font-size: 12px; }
+  .netlist { margin-top: 10px; display: none; }
+  .netlist.show { display: block; }
+  .netline { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 7px; border: 1px solid #21262d; margin-top: 6px; font-size: 12px; cursor: pointer; transition: .12s; }
+  .netline:hover { border-color: #1f6feb; background: rgba(31,111,235,.07); }
+  .netline.cur { border-color: #238636; background: rgba(35,134,54,.1); }
+  .netline .nm { color: #adbac7; }
+  .netline .ip { color: #484f58; font-size: 11px; margin-left: 6px; }
+  .netline .ms { font-variant-numeric: tabular-nums; }
+  .ms.good { color: #3fb950; }
+  .ms.slow { color: #d29922; }
+  .ms.bad { color: #f85149; }
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<div class="bar">
+  <div class="grp">
+    <button class="iconbtn" id="back" title="后退 (Alt+←)"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button>
+    <button class="iconbtn" id="forward" title="前进 (Alt+→)"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
+    <button class="iconbtn" id="reload" title="刷新 (F5)"><svg viewBox="0 0 16 16"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3.2h-3.2"/></svg></button>
+    <button class="iconbtn" id="home" title="回到首页"><svg viewBox="0 0 16 16"><path d="M2.5 7.5 8 3l5.5 4.5"/><path d="M4.5 8.5V13h7V8.5"/></svg></button>
+  </div>
+
+  <div class="addrwrap">
+    <svg class="lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>
+    <input class="addr" id="addr" spellcheck="false" placeholder="输入 用户名/仓库名 直接打开，或输入关键词搜索…">
+  </div>
+
+  <div class="grp">
+    <button class="tbtn on" id="tr" title="中文/原文 切换"><span class="dot"></span><span id="trlabel">中文</span></button>
+    <div class="zoom" id="zoom">100%</div>
+    <button class="iconbtn" id="zoomout" title="缩小 (Ctrl+-)"><svg viewBox="0 0 16 16"><path d="M4 8h8"/></svg></button>
+    <button class="iconbtn" id="zoomin" title="放大 (Ctrl+=)"><svg viewBox="0 0 16 16"><path d="M8 4v8M4 8h8"/></svg></button>
+    <button class="iconbtn" id="api" title="免墙浏览（网页打不开时用）"><svg viewBox="0 0 16 16"><path d="M6.6 3.4a4.6 4.6 0 0 1 6 6"/><path d="M4.6 5.4a7 7 0 0 1 6 6"/><circle cx="3.7" cy="12.3" r="1.2"/></svg></button>
+    <button class="iconbtn" id="help" title="使用说明"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.2 6.2a1.9 1.9 0 1 1 2.5 1.8c-.5.2-.7.6-.7 1.1v.4"/><path d="M8 11.6v.01"/></svg></button>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="wbtns">
+    <button class="wbtn" id="min" title="最小化"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
+    <button class="wbtn" id="max" title="最大化"><svg viewBox="0 0 10 10"><rect x="1.2" y="1.2" width="7.6" height="7.6" rx="1"/></svg></button>
+    <button class="wbtn close" id="close" title="关闭"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id)
+  const addr = $('addr')
+  let lastUrl = ''
+  let editing = false
+
+  function parseInput(v) {
+    v = (v || '').trim()
+    if (!v) return null
+    if (/^https?:\/\//i.test(v)) return v
+    if (/github\.com/i.test(v)) return 'https://' + v.replace(/^https?:\/\//i, '').replace(/^\/+/, '')
+    if (/^[\w.\-]+\/[\w.\-]+$/.test(v)) return 'https://github.com/' + v
+    return 'https://github.com/search?q=' + encodeURIComponent(v) + '&type=repositories'
+  }
+
+  addr.addEventListener('focus', () => { editing = true; addr.select() })
+  addr.addEventListener('blur', () => { editing = false; if (!addr.value) addr.value = lastUrl; else if (addr.value !== lastUrl) addr.value = lastUrl })
+  addr.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const u = parseInput(addr.value)
+      if (u) { window.tb.cmd('go', u); addr.blur() }
+    } else if (e.key === 'Escape') { addr.value = lastUrl; addr.blur() }
+  })
+
+  $('back').onclick = () => window.tb.cmd('back')
+  $('forward').onclick = () => window.tb.cmd('forward')
+  $('reload').onclick = () => window.tb.cmd('reload')
+  $('home').onclick = () => window.tb.cmd('home')
+  $('tr').onclick = () => window.tb.cmd('toggleTranslate')
+  $('zoomin').onclick = () => window.tb.cmd('zoomIn')
+  $('zoomout').onclick = () => window.tb.cmd('zoomOut')
+  $('min').onclick = () => window.tb.cmd('minimize')
+  $('max').onclick = () => window.tb.cmd('maximize')
+  $('close').onclick = () => window.tb.cmd('close')
+  $('help').onclick = () => window.tb.cmd('help')
+  $('api').onclick = () => window.tb.cmd('api')
+
+  window.tb.onState(s => {
+    lastUrl = s.url || ''
+    const showUrl = lastUrl.indexOf('file:') === 0 ? '' : lastUrl
+    if (!editing) addr.value = showUrl
+    $('back').disabled = !s.canBack
+    $('forward').disabled = !s.canForward
+    $('tr').classList.toggle('on', !!s.translate)
+    $('trlabel').textContent = s.translate ? '中文' : 'EN'
+    $('zoom').textContent = Math.round((s.zoom || 1) * 100) + '%'
+    $('max').title = s.maximized ? '还原' : '最大化'
+    const prog = $('prog')
+    if (s.loading) { prog.classList.add('on', 'run') }
+    else { prog.classList.remove('run'); prog.classList.remove('on') }
+  })
+
+  let tt
+  window.tb.onToast(msg => {
+    const t = $('toast')
+    t.textContent = msg
+    t.classList.add('show')
+    clearTimeout(tt)
+    tt = setTimeout(() => t.classList.remove('show'), 2400)
+  })
+
+  window.tb.onFocusAddr(() => { addr.focus(); addr.select() })
+  window.tb.onShowHelp(() => window.tb.cmd('help'))
+
+  // 拖拽窗口空白区
+  document.querySelector('.bar').addEventListener('mousedown', e => {
+    if (e.target === document.querySelector('.bar')) window.tb.cmd('drag')
+  })
+
+  window.tb.cmd('ready')
+</script>
+</body>
+</html>
+
+
